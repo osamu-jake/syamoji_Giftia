@@ -70,7 +70,7 @@ jobs:
         id: deploy-to-function
         with:
           app-name: "func-gen13-step3-6232"
-          slot-name: "Production"
-          package: ${{ env.AZURE_FUNCTIONAPP_PACKAGE_PATH }}
+          package: release.zip
+          remote-build: true
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_44354F54970C40B6A51BB300DA6D43FC }}
           sku: "flexconsumption"
