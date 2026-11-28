@@ -52,4 +52,5 @@ jobs:
           app-name: "gen13-app-step3-1-6232-fe"
           slot-name: "Production"
           package: release.zip
+          clean: true
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_1D3F03F3F4EF46FABC82CC5B5B8FE0D2 }}
