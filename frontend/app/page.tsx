@@ -4,9 +4,10 @@
 
 import { useState } from "react";
 import ResultCard from "./ResultCard";
-import BudgetSlider, { INITIAL_BUDGET, budgetToPrices, type Budget } from "./BudgetSlider";
+import BudgetSlider, { BUDGET_MAX, INITIAL_BUDGET, budgetToPrices, type Budget } from "./BudgetSlider";
 import TagPicker from "./TagPicker";
-import { searchGifts, type Gift } from "@/lib/api";
+import AiHelper from "./AiHelper";
+import { searchGifts, type Gift, type Interpretation, type SearchCondition } from "@/lib/api";
 
 // シーンの選択肢（Issue #14）。「誕生日」のときだけタグ欄を出す。
 // 「すべてのシーン」はシーンで絞らない（API に scene を送らない）＝これまでどおりの検索
@@ -40,12 +41,30 @@ export default function Home() {
     const condition = mode === "standard"
       ? { keyword, category, indivWrap: false, priceBand: "", ...budgetToPrices(budget), scene, tagIds: scene === BIRTHDAY ? tagIds : [] }
       : { keyword: "", category: "", indivWrap, priceBand, priceMin: null, priceMax: null, scene: "", tagIds: [] }; // お礼タブは今までどおり
+    await runSearch(condition);
+  }
+
+  // 条件を API に送って、結果を画面に出す（検索ボタンと、AI の欄の両方から使う）
+  async function runSearch(condition: SearchCondition) {
+    setError("");
     try {
       setResults(await searchGifts(condition));
     } catch (err) {
       setResults(null);
       setError(`APIにつながりません：${(err as Error).message}`); // 原因はブラウザの Console に出る
     }
+  }
+
+  // AI が条件を選んだとき：シーン・タグ・予算の欄に入れて、そのまま検索する（欄に入るので、あとから自分で直せる）
+  // 文に予算が書かれていなかったとき（下限・上限とも null）は、いま選んでいる予算のまま
+  async function onAiResult(r: Interpretation) {
+    const nextBudget: Budget = r.price_min === null && r.price_max === null
+      ? budget
+      : { min: r.price_min ?? 0, max: r.price_max ?? BUDGET_MAX, noMin: r.price_min === null, noMax: r.price_max === null };
+    setScene(BIRTHDAY);
+    setTagIds(r.tag_ids);
+    setBudget(nextBudget);
+    await runSearch({ keyword, category, indivWrap: false, priceBand: "", ...budgetToPrices(nextBudget), scene: BIRTHDAY, tagIds: r.tag_ids });
   }
 
   // ③ 画面
@@ -62,6 +81,8 @@ export default function Home() {
       <form className={mode === "standard" ? "form form-std" : "form"} onSubmit={onSearch}>
         {mode === "standard" ? (
           <>
+            {/* 0行目（fork での試作）：贈る相手のことを文で書くと、AI が下の欄（シーン・予算・タグ）を埋めて検索する */}
+            <AiHelper onResult={onAiResult} />
             {/* 案B：条件を上の1つの枠に3行でまとめる。1行目＝キーワード・シーン・カテゴリー・検索 */}
             <div className="form-row">
               <input className="q" value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="キーワード（例：送別 お菓子）" />

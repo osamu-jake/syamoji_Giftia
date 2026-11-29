@@ -53,3 +53,25 @@ export async function searchGifts(c: SearchCondition): Promise<Gift[]> {
   const data = await res.json();
   return data.results;
 }
+
+// AI が「贈る相手のこと」から選んだ検索の条件（/api/interpret の答え）
+export type Interpretation = {
+  scene: string;            // いつも "誕生日"（タグは誕生日のときだけ使う）
+  tag_ids: string[];        // 選んだタグの id（0〜2個）
+  tag_names: string[];      // 選んだタグの名前
+  price_min: number | null; // 予算の下限（円）。null は指定なし
+  price_max: number | null; // 予算の上限（円）。null は指定なし
+  reason: string;           // 文のどの言葉からそう選んだか（AI が書いた文）
+};
+
+// 贈る相手のことを書いた文を API に送り、AI が選んだ条件をもらう（商品はまだ探さない）
+export async function interpretText(text: string): Promise<Interpretation> {
+  // 文はそのまま本文に入れて送る（text/plain）。JSON にしないのは、ブラウザの事前問い合わせ（preflight）を起こさないため
+  const res = await fetch(`${API}/api/interpret`, { method: "POST", body: text });
+  if (!res.ok) {
+    // API が返した理由（detail）があれば、それを画面に出す
+    const data = await res.json().catch(() => null);
+    throw new Error(typeof data?.detail === "string" ? data.detail : `HTTP ${res.status}`);
+  }
+  return res.json();
+}

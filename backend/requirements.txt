@@ -4,3 +4,4 @@ python-dotenv>=1.0
 pymysql>=1.1
 cryptography>=42      # pymysql が Azure の認証方式（caching_sha2_password）で使う
 azure-functions>=1.20  # 本番（Azure Functions）で、function_app.py が使う
+openai>=2.0,<3         # AI（OpenAI）を呼ぶ公式のライブラリ。interpret.py（/api/interpret）が使う
