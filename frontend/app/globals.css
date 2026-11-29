@@ -52,6 +52,16 @@ body { margin:0; font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif; co
 .form .tag-btn.on { background:var(--accent); color:#fff; border-color:var(--accent); }
 .form .tag-btn:disabled { color:#b0b7bf; cursor:not-allowed; }
 .tag-hint { font-size:12px; color:var(--sub); }
+/* AI の欄（fork での試作）：文を書く枠とボタンを横に並べ、下に注意書き・理由・エラーを出す。下の検索欄との間に線を引く */
+.ai-helper { display:flex; flex-direction:column; gap:6px; padding-bottom:12px; border-bottom:1px dashed var(--line); }
+.ai-label { font-size:14px; }
+.ai-row { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+.form .ai-text { flex:1 1 280px; min-width:0; font:inherit; font-size:15px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; resize:vertical; }
+.form .ai-row button { background:#fff; color:var(--accent); border:1px solid var(--accent); cursor:pointer; }
+.form .ai-row button:disabled { color:#b0b7bf; border-color:var(--line); cursor:not-allowed; }
+.ai-note { font-size:12px; color:var(--sub); }
+.ai-reason { font-size:13px; margin:0; padding:6px 10px; background:#eef3f8; border-radius:6px; }
+.ai-error { font-size:13px; margin:0; color:#b3261e; }
 .grid { display:grid; gap:12px; }
 .card { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff; }
 .card .name { font-size:16px; margin:4px 0; }

@@ -7,9 +7,10 @@
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+import interpret as ai
 from database import fetch_all, get_connection
 
 load_dotenv()  # .env を読む（DB の接続情報・CORS の許可）
@@ -21,7 +22,8 @@ app = FastAPI(title="Giftia Search API（2週目）")
 # ブラウザは既定で「別オリジンへの通信」を止めるので、API 側が「この画面からは受け付ける」と宣言する。
 # 許可する画面の URL は .env の CORS_ORIGINS に書く（カンマ区切りで複数可）。空なら何も許可しない。
 origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"], allow_headers=["*"])
+# POST は /api/interpret（AI に条件を選んでもらう）で使う
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST"], allow_headers=["*"])
 
 
 @app.get("/api/health")
@@ -78,6 +80,23 @@ def search(
         conn.close()
     # ④ DB の行を、画面の Gift 型に詰め替えて返す
     return {"total": total, "results": [to_gift(r) for r in rows]}
+
+
+@app.post("/api/interpret")
+async def interpret_text(request: Request):
+    """贈る相手のことを書いた文（本文にそのまま入れる。200文字まで）から、検索の条件（タグ・予算）を AI に選んでもらう。
+    返すのは条件だけ。商品は、この条件で今までどおり /api/search を呼んで探す（docs/proposals/ai-interpret.md）。
+
+    文は JSON ではなく、ただの文字（text/plain）で受け取る。こうすると、ブラウザが事前問い合わせ（preflight）を送らないので、
+    Azure の「API」→「CORS」を設定しなくても、今の CORS_ORIGINS だけで動く"""
+    raw = (await request.body()).decode("utf-8", errors="replace")
+    try:
+        text = ai.check_text(raw)  # 先に文を確かめる（空・長すぎ・連絡先なら、DB にも AI にもつながずに止める）
+        # タグの名前と意味は、DB の tag_id テーブルから読む（読むだけ。書き込まない）
+        tags = fetch_all("SELECT tagid, tag_name, definition FROM tag_id ORDER BY tagid")
+        return await ai.interpret(text, tags)
+    except ai.InterpretError as e:
+        raise HTTPException(status_code=e.status, detail=e.message)
 
 
 def build_search_query(q, category, indiv_wrap, scene, tag_ids, price_min, price_max):
