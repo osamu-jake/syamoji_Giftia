@@ -1,0 +1,50 @@
+# Dependabot 設定 — 依存ライブラリの既知脆弱性(CVE)を自動で追う（W4の学び：SCAをCIに常設／シフトレフト）
+# GitHubが定期的に依存をチェックし、脆弱性や更新があれば自動でPullRequestを出してくれる。
+# 公式: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+version: 2
+
+updates:
+  # ── backend（Python / pip）─────────────────────────────
+  - package-ecosystem: "pip"
+    directory: "/backend"            # requirements.txt のある場所
+    schedule:
+      interval: "weekly"             # 毎週チェック（daily にすれば毎日）
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "python"
+    commit-message:
+      prefix: "pip"
+    groups:                          # 細かい更新はまとめて1つのPRに（PRの乱立を防ぐ）
+      python-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ── frontend（Node / npm）──────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/frontend"           # package.json / package-lock.json のある場所
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "javascript"
+    commit-message:
+      prefix: "npm"
+    groups:
+      npm-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # ── GitHub Actions 自体（.github/workflows の各アクション）──
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci"
