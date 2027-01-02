@@ -1,6 +1,6 @@
 fastapi>=0.115
 uvicorn>=0.30
-python-dotenv>=1.0
+python-dotenv>=1.2.5
 pymysql>=1.1
 cryptography>=42      # pymysql が Azure の認証方式（caching_sha2_password）で使う
 azure-functions>=1.20  # 本番（Azure Functions）で、function_app.py が使う
